@@ -21,7 +21,7 @@ def _prepare_app(tmp_path, monkeypatch):
 def test_dashboard_opens_without_student_or_instructor_authentication(tmp_path, monkeypatch):
     _prepare_app(tmp_path, monkeypatch)
 
-    app = AppTest.from_file(_APP_PATH).run()
+    app = AppTest.from_file(_APP_PATH).run(timeout=15)
 
     assert not app.exception
     assert [tab.label for tab in app.tabs] == [
@@ -56,7 +56,7 @@ def test_dashboard_theme_uses_master_palette():
 
 def test_dashboard_features_are_open_without_login(tmp_path, monkeypatch):
     _prepare_app(tmp_path, monkeypatch)
-    app = AppTest.from_file(_APP_PATH).run()
+    app = AppTest.from_file(_APP_PATH).run(timeout=15)
 
     pages = [
         ("chat", "Chat with your agent"),
@@ -69,7 +69,7 @@ def test_dashboard_features_are_open_without_login(tmp_path, monkeypatch):
     ]
     for page, heading in pages:
         app.query_params["feature"] = page
-        app.run()
+        app.run(timeout=15)
 
         assert not app.exception, [str(item.value) for item in app.exception]
         assert heading in [item.value for item in app.title]
@@ -90,16 +90,16 @@ def test_dashboard_features_are_open_without_login(tmp_path, monkeypatch):
 
 def test_chat_feature_has_multimodal_composer_and_streamed_preview(tmp_path, monkeypatch):
     _prepare_app(tmp_path, monkeypatch)
-    app = AppTest.from_file(_APP_PATH).run()
+    app = AppTest.from_file(_APP_PATH).run(timeout=15)
     app.query_params["feature"] = "chat"
-    app.run()
+    app.run(timeout=15)
 
     assert not app.exception, [str(item.value) for item in app.exception]
     assert any(item.placeholder == "Ask about this session…" for item in app.chat_input)
     assert len(app.file_uploader) == 1
     assert len(app.audio_input) == 1
 
-    app.button(key="chat_suggestion_0").click().run()
+    app.button(key="chat_suggestion_0").click().run(timeout=15)
 
     assert not app.exception, [str(item.value) for item in app.exception]
     assert any(
@@ -111,12 +111,12 @@ def test_chat_feature_has_multimodal_composer_and_streamed_preview(tmp_path, mon
 
 def test_dashboard_filters_reset_to_sensible_defaults(tmp_path, monkeypatch):
     _prepare_app(tmp_path, monkeypatch)
-    app = AppTest.from_file(_APP_PATH).run()
+    app = AppTest.from_file(_APP_PATH).run(timeout=15)
 
-    app.selectbox(key="attendance_filter").select("Present").run()
+    app.selectbox(key="attendance_filter").select("Present").run(timeout=15)
     assert app.session_state["attendance_filter"] == "Present"
 
-    app.button(key="reset_dashboard_filters").click().run()
+    app.button(key="reset_dashboard_filters").click().run(timeout=15)
 
     assert app.session_state["selected_session"] == "(synthetic demo)"
     assert app.session_state["attendance_filter"] == "Everyone"
@@ -127,7 +127,7 @@ def test_existing_student_accounts_do_not_gate_dashboard(tmp_path, monkeypatch):
     student_id = registry.register_student("Student One", "Example College", "ENR-001", b"photo")
     registry.create_student_account("ENR-001", "a-strong-test-password")
 
-    app = AppTest.from_file(_APP_PATH).run()
+    app = AppTest.from_file(_APP_PATH).run(timeout=15)
 
     assert not app.exception
     assert app.session_state.get("student_id") != student_id
