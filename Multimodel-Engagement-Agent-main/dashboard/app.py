@@ -238,7 +238,10 @@ def render_feature_cards() -> None:
                         st.rerun()
 
 
-OUT = Path(os.environ.get("ATTENDANCE_DATA_DIR", "output"))
+OUT = Path(os.environ.get(
+    "ATTENDANCE_DATA_DIR",
+    str(Path(__file__).resolve().parents[1] / "output"),
+))
 try:
     registry = StudentRegistry(OUT / "student_registry.sqlite3")
 except sqlite3.Error as error:
@@ -314,10 +317,38 @@ def load_demo():
 
 
 def load_saved(folder: Path):
-    rd = lambda n: pd.read_csv(folder / n) if (folder / n).exists() else pd.DataFrame()
-    js = lambda n: json.loads((folder / n).read_text())
-    return (rd("attendance.csv"), rd("class_timeline.csv"), rd("participant_engagement.csv"),
-            js("suggestions.json"), js("student_analytics.json"), js("summary.json"))
+    def load_csv(name: str) -> pd.DataFrame:
+        path = folder / name
+        if not path.is_file():
+            return pd.DataFrame()
+        try:
+            return pd.read_csv(path)
+        except (OSError, pd.errors.EmptyDataError, pd.errors.ParserError):
+            return pd.DataFrame()
+
+    def load_json(name: str, fallback):
+        path = folder / name
+        if not path.is_file():
+            return fallback
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return fallback
+
+    summary = load_json("summary.json", {
+        "duration_seconds": 0,
+        "participants_detected": 0,
+        "participants_present": 0,
+        "mean_class_engagement": None,
+    })
+    return (
+        load_csv("attendance.csv"),
+        load_csv("class_timeline.csv"),
+        load_csv("participant_engagement.csv"),
+        load_json("suggestions.json", []),
+        load_json("student_analytics.json", []),
+        summary,
+    )
 
 
 def render_time_series(

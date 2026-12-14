@@ -37,13 +37,26 @@ def load_audio(path: str | Path, target_sr: int = 16000) -> np.ndarray | None:
     return _normalise(y, sr, target_sr)
 
 
+def _ffmpeg_executable() -> str | None:
+    """Resolve FFmpeg from the system PATH or the portable Python package."""
+    system_ffmpeg = shutil.which("ffmpeg")
+    if system_ffmpeg:
+        return system_ffmpeg
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, RuntimeError, OSError):
+        return None
+
+
 def extract_audio_from_video(video_path: str | Path, target_sr: int = 16000) -> np.ndarray | None:
-    """Pull the soundtrack out of a video. Returns None if there is none / no ffmpeg."""
-    if shutil.which("ffmpeg") is None:
+    """Pull the soundtrack out of a video using system or bundled FFmpeg."""
+    ffmpeg = _ffmpeg_executable()
+    if ffmpeg is None:
         return None
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "audio.wav"
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(video_path),
+        cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(video_path),
                "-vn", "-ac", "1", "-ar", str(target_sr), "-f", "wav", str(wav)]
         res = subprocess.run(cmd, capture_output=True)
         if res.returncode != 0 or not wav.exists() or wav.stat().st_size < 1000:
