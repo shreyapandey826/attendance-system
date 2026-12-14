@@ -1,1 +1,8 @@
--r Multimodel-Engagement-Agent-main/requirements.txt
+opencv-contrib-python-headless==4.10.0.84
+numpy>=1.26,<2.0
+scipy>=1.11,<2
+soundfile>=0.12
+sounddevice>=0.4
+pandas>=2.0,<3
+pyarrow>=14,<19
+streamlit>=1.66,<2
